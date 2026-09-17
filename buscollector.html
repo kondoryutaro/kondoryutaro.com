@@ -110,6 +110,7 @@ button:active {
 .choice-row { display:flex; gap:4px; margin:4px 0 7px 0; }
 .choice-button { flex:1; min-width:0; font-size:10px; padding:6px 3px; }
 .choice-button.selected { background:#aaa; font-weight:bold; }
+.notes-box{width:100%;box-sizing:border-box;min-height:55px;resize:vertical;font-family:Arial,sans-serif;font-size:11px;padding:5px;margin-top:3px;}
 </style>
 
 </head>
@@ -323,7 +324,9 @@ function busArrives(service) {
         alighted: 0,
 
         busType: "",
-        failedToBoard: 0
+        failedToBoard: 0,
+
+        observationNotes: ""
 
     };
 
@@ -343,6 +346,13 @@ function setBusField(service, field, value) {
     saveLocal();
 }
 
+
+function updateObservationNotes(service, value) {
+    let bus = activeBuses[service];
+    if (!bus) return;
+    bus.observationNotes = value;
+    saveLocal();
+}
 
 function changeBusCount(
     service,
@@ -402,7 +412,9 @@ function busDeparts(service) {
 
         alighted: bus.alighted,
 
-        failedToBoard: bus.failedToBoard
+        failedToBoard: bus.failedToBoard,
+
+        observationNotes: bus.observationNotes
 
     });
 
@@ -443,6 +455,7 @@ function updateActiveBuses() {
             activeBuses[service];
 
         if (bus.busType === undefined) bus.busType = "";        if (bus.failedToBoard === undefined) bus.failedToBoard = 0;
+        if (bus.observationNotes === undefined) bus.observationNotes = "";
 
         let box =
             document.createElement("div");
@@ -564,6 +577,9 @@ function updateActiveBuses() {
         <button onclick="changeBusCount('${service}','failedToBoard',3)">+3</button>
         </div>
 
+        <h3>Observation Notes (optional):</h3>
+        <textarea class="notes-box" placeholder="Type any unusual observations here..." oninput="updateObservationNotes('${service}', this.value)">${bus.observationNotes || ""}</textarea>
+
         <button
         class="depart-button"
         onclick="busDeparts(
@@ -610,6 +626,11 @@ function downloadCSV(
 
 
 
+function csvSafe(value) {
+    let text = String(value == null ? "" : value);
+    return '"' + text.replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
+}
+
 function exportPassengerCSV() {
 
     let csv =
@@ -652,7 +673,7 @@ function exportBusCSV() {
 
     "BusType," +
 
-    "Boarded,Alighted,FailedToBoard\n";
+    "Boarded,Alighted,FailedToBoard,ObservationNotes\n";
 
     busData.forEach(
         function(bus) {
@@ -672,7 +693,9 @@ function exportBusCSV() {
 
         bus.alighted + "," +
 
-        (bus.failedToBoard || 0) + "\n";
+        (bus.failedToBoard || 0) + "," +
+
+        csvSafe(bus.observationNotes || "") + "\n";
 
         }
     );
