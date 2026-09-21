@@ -111,6 +111,30 @@ button:active {
 .choice-button { flex:1; min-width:0; font-size:10px; padding:6px 3px; }
 .choice-button.selected { background:#aaa; font-weight:bold; }
 .notes-box{width:100%;box-sizing:border-box;min-height:55px;resize:vertical;font-family:Arial,sans-serif;font-size:11px;padding:5px;margin-top:3px;}
+.passenger-button{font-size:16px;}
+.passenger-minus{margin-right:14px;}
+.bus-button{font-size:17px;}
+
+.waiting-reminder {
+    text-align: center;
+    font-size: 10px;
+    margin-top: 5px;
+}
+.waiting-last {
+    text-align: center;
+    font-size: 10px;
+    margin-top: 4px;
+}
+.record-button {
+    width: 100%;
+    margin-top: 5px;
+    font-weight: bold;
+}
+
+
+.minus-gap {
+    margin-right: 14px;
+}
 </style>
 
 </head>
@@ -127,14 +151,40 @@ button:active {
 
 <div class="button-row">
 
-<button onclick="changePassenger(-1)">-1</button>
+<button class="passenger-button passenger-minus" onclick="changePassenger(-1)">-1</button>
 
-<button onclick="recordPassenger(1)">+1</button>
+<button class="passenger-button" onclick="recordPassenger(1)">+1</button>
 
-<button onclick="recordPassenger(2)">+2</button>
+<button class="passenger-button" onclick="recordPassenger(2)">+2</button>
 
-<button onclick="recordPassenger(3)">+3</button>
+<button class="passenger-button" onclick="recordPassenger(3)">+3</button>
 
+</div>
+
+</div>
+
+<div class="section">
+
+<h2>Passengers Currently Waiting</h2>
+
+<div id="waitingCount" class="counter">0</div>
+
+<div class="button-row">
+<button class="minus-gap" onclick="changeWaiting(-1)">-1</button>
+<button onclick="changeWaiting(1)">+1</button>
+<button onclick="changeWaiting(5)">+5</button>
+</div>
+
+<button class="record-button" onclick="recordWaitingCount()">
+Record Count
+</button>
+
+<div id="waitingLast" class="waiting-last">
+No waiting count recorded yet.
+</div>
+
+<div id="waitingReminder" class="waiting-reminder">
+5-minute reminder active
 </div>
 
 </div>
@@ -147,17 +197,17 @@ button:active {
 
 <button class="bus-button"
 onclick="busArrives('46')">
-Bus 46
+46
 </button>
 
 <button class="bus-button"
 onclick="busArrives('293')">
-Bus 293
+293
 </button>
 
 <button class="bus-button"
 onclick="busArrives('298')">
-Bus 298
+298
 </button>
 
 </div>
@@ -193,6 +243,13 @@ Export Bus CSV
 </button>
 
 <button class="export-button"
+onclick="exportWaitingCSV()">
+
+Export Waiting CSV
+
+</button>
+
+<button class="export-button"
 onclick="resetSession()">
 
 Reset / New Session
@@ -210,6 +267,13 @@ let busData = [];
 let passengerTotal = 0;
 
 let activeBuses = {};
+
+let waitingData = [];
+let waitingCount = 0;
+let lastWaitingRecord = null;
+let waitingReminderTimer = null;
+let waitingCountdownTimer = null;
+const WAITING_REMINDER_MS = 5 * 60 * 1000;
 
 
 
@@ -300,6 +364,72 @@ function updatePassengerDisplay() {
 
 }
 
+
+
+function changeWaiting(amount) {
+    waitingCount += amount;
+    if (waitingCount < 0) waitingCount = 0;
+    updateWaitingDisplay();
+}
+
+function updateWaitingDisplay() {
+    document.getElementById("waitingCount").innerText = waitingCount;
+
+    let last = document.getElementById("waitingLast");
+    if (lastWaitingRecord) {
+        last.innerText =
+            "Last recorded: " +
+            lastWaitingRecord.time.split(" ")[1] +
+            " — " +
+            lastWaitingRecord.count +
+            " passengers";
+    } else {
+        last.innerText = "No waiting count recorded yet.";
+    }
+}
+
+function recordWaitingCount() {
+    let record = {
+        time: nowString(),
+        count: waitingCount
+    };
+
+    waitingData.push(record);
+    lastWaitingRecord = record;
+
+    saveLocal();
+    updateWaitingDisplay();
+    startWaitingReminder();
+}
+
+function startWaitingReminder() {
+    if (waitingReminderTimer) clearTimeout(waitingReminderTimer);
+    if (waitingCountdownTimer) clearInterval(waitingCountdownTimer);
+
+    let due = Date.now() + WAITING_REMINDER_MS;
+
+    function updateReminderText() {
+        let remaining = Math.max(0, due - Date.now());
+        let totalSeconds = Math.ceil(remaining / 1000);
+        let minutes = Math.floor(totalSeconds / 60);
+        let seconds = totalSeconds % 60;
+
+        document.getElementById("waitingReminder").innerText =
+            "Next 5-minute reminder: " +
+            minutes + ":" + String(seconds).padStart(2, "0");
+    }
+
+    updateReminderText();
+    waitingCountdownTimer = setInterval(updateReminderText, 1000);
+
+    waitingReminderTimer = setTimeout(function() {
+        if (waitingCountdownTimer) clearInterval(waitingCountdownTimer);
+        document.getElementById("waitingReminder").innerText =
+            "Reminder: record waiting passenger count";
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        alert("5 minutes since the last waiting passenger count.");
+    }, WAITING_REMINDER_MS);
+}
 
 
 function busArrives(service) {
@@ -410,9 +540,7 @@ function busDeparts(service) {
         busType: bus.busType,
         boarded: bus.boarded,
 
-        alighted: bus.alighted,
-
-        failedToBoard: bus.failedToBoard,
+        wheelchair: bus.wheelchair,
 
         observationNotes: bus.observationNotes
 
@@ -454,7 +582,7 @@ function updateActiveBuses() {
         let bus =
             activeBuses[service];
 
-        if (bus.busType === undefined) bus.busType = "";        if (bus.failedToBoard === undefined) bus.failedToBoard = 0;
+        if (bus.busType === undefined) bus.busType = "";        if (bus.wheelchair === undefined) bus.wheelchair = "None";
         if (bus.observationNotes === undefined) bus.observationNotes = "";
 
         let box =
@@ -466,7 +594,7 @@ function updateActiveBuses() {
         box.innerHTML = `
 
         <h3>
-        Bus ${service}
+        ${service}
         </h3>
 
         <p>
@@ -490,7 +618,7 @@ function updateActiveBuses() {
 
         <div class="button-row">
 
-        <button
+        <button class="count-minus-gap"
         onclick="changeBusCount(
         '${service}',
         'boarded',
@@ -524,57 +652,28 @@ function updateActiveBuses() {
 
         </div>
 
-        <h3>
-        Alighted:
-        ${bus.alighted}
-        </h3>
+        <h3>Wheelchair:</h3>
 
-        <div class="button-row">
+        <div class="choice-row">
 
         <button
-        onclick="changeBusCount(
-        '${service}',
-        'alighted',
-        -1)">
-        -1
+        class="choice-button ${bus.wheelchair === 'None' ? 'selected' : ''}"
+        onclick="setBusField('${service}','wheelchair','None')">
+        None
         </button>
 
         <button
-        onclick="changeBusCount(
-        '${service}',
-        'alighted',
-        1)">
-        +1
+        class="choice-button ${bus.wheelchair === 'Boarded' ? 'selected' : ''}"
+        onclick="setBusField('${service}','wheelchair','Boarded')">
+        Boarded
         </button>
 
         <button
-        onclick="changeBusCount(
-        '${service}',
-        'alighted',
-        2)">
-        +2
+        class="choice-button ${bus.wheelchair === 'Alighted' ? 'selected' : ''}"
+        onclick="setBusField('${service}','wheelchair','Alighted')">
+        Alighted
         </button>
 
-        <button
-        onclick="changeBusCount(
-        '${service}',
-        'alighted',
-        3)">
-        +3
-        </button>
-
-        </div>
-
-
-        <h3>
-        Failed to Board:
-        ${bus.failedToBoard}
-        </h3>
-        <div class="button-row">
-        <button onclick="changeBusCount('${service}','failedToBoard',-1)">-1</button>
-        <button onclick="changeBusCount('${service}','failedToBoard',1)">+1</button>
-        <button onclick="changeBusCount('${service}','failedToBoard',2)">+2</button>
-        <button onclick="changeBusCount('${service}','failedToBoard',3)">+3</button>
         </div>
 
         <h3>Observation Notes (optional):</h3>
@@ -586,7 +685,7 @@ function updateActiveBuses() {
         '${service}'
         )">
 
-        Bus ${service} Departed
+        ${service} Departed
 
         </button>
 
@@ -673,7 +772,7 @@ function exportBusCSV() {
 
     "BusType," +
 
-    "Boarded,Alighted,FailedToBoard,ObservationNotes\n";
+    "Boarded,Wheelchair,ObservationNotes\n";
 
     busData.forEach(
         function(bus) {
@@ -691,9 +790,7 @@ function exportBusCSV() {
         (bus.busType || "") + "," +
         bus.boarded + "," +
 
-        bus.alighted + "," +
-
-        (bus.failedToBoard || 0) + "," +
+        (bus.wheelchair || "None") + "," +
 
         csvSafe(bus.observationNotes || "") + "\n";
 
@@ -714,6 +811,20 @@ function exportBusCSV() {
 
 }
 
+
+
+function exportWaitingCSV() {
+    let csv = "DateTime,WaitingPassengers\n";
+
+    waitingData.forEach(function(record) {
+        csv += record.time + "," + record.count + "\n";
+    });
+
+    downloadCSV(
+        "waiting_passengers_" + sessionID() + ".csv",
+        csv
+    );
+}
 
 
 function sessionID() {
@@ -787,6 +898,16 @@ function saveLocal() {
         passengerTotal
     );
 
+    localStorage.setItem(
+        "waitingData",
+        JSON.stringify(waitingData)
+    );
+
+    localStorage.setItem(
+        "waitingCount",
+        waitingCount
+    );
+
 }
 
 
@@ -811,6 +932,16 @@ function loadLocal() {
     let t =
         localStorage.getItem(
             "passengerTotal"
+        );
+
+    let w =
+        localStorage.getItem(
+            "waitingData"
+        );
+
+    let wc =
+        localStorage.getItem(
+            "waitingCount"
         );
 
 
@@ -842,9 +973,24 @@ function loadLocal() {
 
     }
 
+    if (w) {
+        waitingData = JSON.parse(w);
+        if (waitingData.length > 0) {
+            lastWaitingRecord = waitingData[waitingData.length - 1];
+        }
+    }
+
+    if (wc) {
+        waitingCount = Number(wc);
+    }
+
     updatePassengerDisplay();
 
     updateActiveBuses();
+
+    updateWaitingDisplay();
+
+    startWaitingReminder();
 
 }
 
@@ -860,13 +1006,20 @@ function resetSession() {
     busData = [];
     activeBuses = {};
     passengerTotal = 0;
+    waitingData = [];
+    waitingCount = 0;
+    lastWaitingRecord = null;
 
     localStorage.removeItem("passengerData");
     localStorage.removeItem("busData");
     localStorage.removeItem("activeBuses");
     localStorage.removeItem("passengerTotal");
+    localStorage.removeItem("waitingData");
+    localStorage.removeItem("waitingCount");
 
     updatePassengerDisplay();
+    updateWaitingDisplay();
+    startWaitingReminder();
     updateActiveBuses();
 
     alert("New session started.");
