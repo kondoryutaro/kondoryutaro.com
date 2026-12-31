@@ -347,7 +347,22 @@
         </div>
 
     </div>
+    <div class="menu-section">
 
+        <a class="menu-title" onclick="toggleProjects()">
+            <span id="projectsArrow">▶</span> Projects
+        </a>
+
+        <div id="projectsMenu" class="submenu" style="display: none;">
+
+            <a onclick="showQRAttendance()">
+                QR Code Attendance System
+            </a>
+
+        </div>
+
+    </div>
+    
 </aside>
 
 
@@ -724,6 +739,25 @@
                 </button>
 
             </section>
+
+            <!-- QR CODE ATTENDANCE SYSTEM -->
+
+            <section id="qr-attendance" class="welcome" style="display: none;">
+
+                <h2>QR Code Attendance System</h2>
+
+                <p>
+                    This project documents the development of a
+                    standalone QR code attendance system using
+                    a Raspberry Pi.
+                </p>
+
+                <p>
+                    Project documentation coming soon.
+                </p>
+
+            </section>
+
         </div>
 
     </main>
@@ -748,6 +782,8 @@
             document.getElementById("generic-gpa").style.display = "none";
 
             document.getElementById("qr-generator").style.display = "none";
+            
+            document.getElementById("qr-attendance").style.display = "none";
 
         }
 function toggleTools() {
@@ -767,7 +803,23 @@ function toggleTools() {
 
     }
 }
+function toggleProjects() {
 
+    const menu = document.getElementById("projectsMenu");
+    const arrow = document.getElementById("projectsArrow");
+
+    if (menu.style.display === "none") {
+
+        menu.style.display = "block";
+        arrow.textContent = "▼";
+
+    } else {
+
+        menu.style.display = "none";
+        arrow.textContent = "▶";
+
+    }
+}
 
 function toggleGPA() {
 
@@ -811,6 +863,13 @@ function toggleGPA() {
             document.getElementById("generic-gpa").style.display = "block";
 
         }
+    function showQRAttendance() {
+
+    hideAllPages();
+
+    document.getElementById("qr-attendance").style.display = "block";
+
+}
         
 function showQRGenerator() {
 
