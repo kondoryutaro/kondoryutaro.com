@@ -331,14 +331,19 @@
                  class="submenu"
                  style="display: none; margin-left: 15px;">
 
-                <a onclick="showGenericGPA()">
-                    Generic GPA Calculator (ITE)
-                </a>
+
 
                 <a onclick="showGPA()">
                     HNITEC Precision Engineering (1 Yr)
                 </a>
+                
+                <a onclick="showWSDipGPA()">
+                WSDip Advanced Manufacturing
+                </a>
 
+                <a onclick="showGenericGPA()">
+                Generic GPA Calculator (ITE)
+                </a>
             </div>
             <a onclick="showQRGenerator()">
             QR Code Generator
@@ -406,7 +411,45 @@
                     Do connect with me on LinkedIn! I always enjoy a good chat. https://www.linkedin.com/in/kondoryutaro19/
                 </p>
             </section>
+<!-- WSDIP GPA CALCULATOR -->
 
+<section id="wsdip-gpa" style="display: none;">
+
+    <div class="calculator">
+
+        <h2>WSDip Advanced Manufacturing</h2>
+
+        <p class="calculator-description">
+            Select the grades you expect to receive / have received
+            and calculate your potential GPA.
+        </p>
+
+        <div id="wsdipModuleContainer"></div>
+
+        <div class="buttons">
+
+            <button onclick="calculateWSDipGPA()">
+                Calculate GPA
+            </button>
+
+            <button onclick="resetWSDipGPA()">
+                Reset
+            </button>
+
+        </div>
+
+        <div id="wsdipGpaResult" class="result">
+            Projected GPA will appear here.
+        </div>
+
+        <p class="calculator-description" style="margin-top: 20px;">
+            Note: The calculated GPA is an
+            estimate and may differ from the official GPA.
+        </p>
+
+    </div>
+
+</section>
 
             <!-- GENERIC GPA CALCULATOR -->
 
@@ -830,6 +873,8 @@
             
             document.getElementById("qr-attendance").style.display = "none";
 
+            document.getElementById("wsdip-gpa").style.display = "none";
+
         }
 function toggleTools() {
 
@@ -900,7 +945,121 @@ function toggleGPA() {
             document.getElementById("gpa").style.display = "block";
 
         }
+// =========================
+// WSDIP GPA CALCULATOR
+// =========================
 
+const wsdipModules = [
+    "CAD/CAM Manufacturing",
+    "Manufacturing Technologies",
+    "Advanced Machining",
+    "Automation and Robotic Systems",
+    "Smart Manufacturing",
+    "Quality Management",
+    "Lean Manufacturing",
+    "Production Management"
+];
+
+function showWSDipGPA() {
+
+    hideAllPages();
+
+    document.getElementById("wsdip-gpa").style.display = "block";
+
+    const container =
+        document.getElementById("wsdipModuleContainer");
+
+    if (container.children.length === 0) {
+        initialiseWSDipGPA();
+    }
+
+}
+
+
+function initialiseWSDipGPA() {
+
+    const container =
+        document.getElementById("wsdipModuleContainer");
+
+    container.innerHTML = "";
+
+    wsdipModules.forEach((moduleName, index) => {
+
+        container.innerHTML += `
+
+            <div class="module">
+
+                <strong>${moduleName}</strong>
+
+                <span class="credits"></span>
+
+                <select id="wsdipGrade${index}">
+
+                    <option value="">Select grade</option>
+                    <option value="4">A</option>
+                    <option value="3">B</option>
+                    <option value="2">C</option>
+                    <option value="1">D</option>
+                    <option value="0">F</option>
+
+                </select>
+
+            </div>
+
+        `;
+
+    });
+
+}
+
+
+function calculateWSDipGPA() {
+
+    let totalPoints = 0;
+
+    const result =
+        document.getElementById("wsdipGpaResult");
+
+    for (let i = 0; i < wsdipModules.length; i++) {
+
+        const grade =
+            document.getElementById("wsdipGrade" + i).value;
+
+        if (grade === "") {
+
+            result.innerHTML =
+                "Please select a grade for every module.";
+
+            return;
+
+        }
+
+        totalPoints += Number(grade);
+
+    }
+
+    const gpa = totalPoints / wsdipModules.length;
+
+    result.innerHTML =
+        "Potential Overall GPA: <strong>" +
+        gpa.toFixed(2) +
+        " / 4.00</strong>";
+
+}
+
+
+function resetWSDipGPA() {
+
+    for (let i = 0; i < wsdipModules.length; i++) {
+
+        document.getElementById("wsdipGrade" + i).value = "";
+
+    }
+
+    document.getElementById("wsdipGpaResult").innerHTML =
+        "Projected GPA will appear here.";
+
+}
         function showGenericGPA() {
 
             hideAllPages();
