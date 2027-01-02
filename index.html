@@ -13,6 +13,7 @@
     gtag('js', new Date());
 
     gtag('config', 'G-33RERB6PLH');
+    gtag('event', 'view_gpa');
 </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -421,7 +422,9 @@
                     I do hope that this website will eventually become a little bit of a personal repository where I share my projects, experiences and thoughts, on top of some useful tools for students. 
                 </p>               
                 <p>
-                    Do connect with me on LinkedIn! I always enjoy a good chat. https://www.linkedin.com/in/kondoryutaro19/
+                    Do connect with me on
+                    <a href="https://www.linkedin.com/in/kondoryutaro19/" target="_blank" rel="noopener noreferrer">LinkedIn</a>!
+                    I always enjoy a good chat.
                 </p>
             </section>
 <!-- WSDIP GPA CALCULATOR -->
@@ -871,19 +874,21 @@
     <p>
         (2<sup>nd</sup> Jan 2027)
     </p>
-       <img src="raspberry_attendance.png"
-             alt="The QR scanner I obtained"
-             style="width: 100%; max-width: 200px; border: 2px solid black;">
+<figure style="margin: 20px 0;">
 
-        <figcaption style="margin-top: 10px;">
-            What I will be building it seems.
-        </figcaption>
+    <img src="raspberry_attendance.png"
+         alt="The proposed standalone attendance system"
+         style="width: 100%; max-width: 200px; border: 2px solid black;">
 
-    </figure>
-    
-    <br>
-    <hr>
-    <br>
+    <figcaption style="margin-top: 10px;">
+        What I will be building it seems.
+    </figcaption>
+
+</figure>
+
+<br>
+<hr>
+<br>
     
 </section>
 
@@ -971,17 +976,19 @@ function toggleGPA() {
     }
 }
 
-        function showAbout() {
+function showAbout() {
 
-            hideAllPages();
+    hideAllPages();
 
-            document.getElementById("about").style.display = "block";
+    document.getElementById("about").style.display = "block";
 
-        }
+    gtag('event', 'view_about');
+
+}
 
 
         function showGPA() {
-
+            gtag('event', 'view_gpa');
             hideAllPages();
 
             document.getElementById("gpa").style.display = "block";
@@ -1003,7 +1010,7 @@ const wsdipModules = [
 ];
 
 function showWSDipGPA() {
-
+gtag('event', 'view_gpa');
     hideAllPages();
 
     document.getElementById("wsdip-gpa").style.display = "block";
@@ -1103,17 +1110,19 @@ function resetWSDipGPA() {
 
 }
         function showGenericGPA() {
-
+            gtag('event', 'view_gpa');
             hideAllPages();
 
             document.getElementById("generic-gpa").style.display = "block";
 
         }
-    function showQRAttendance() {
+function showQRAttendance() {
 
     hideAllPages();
 
     document.getElementById("qr-attendance").style.display = "block";
+
+    gtag('event', 'view_projects');
 
 }
         
